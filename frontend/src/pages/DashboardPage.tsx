@@ -15,9 +15,10 @@ import { useVault } from "../contexts/VaultContext";
 import { useToast } from "../components/ui/Toast";
 import { CredentialFormDialog } from "../features/credentials/CredentialFormDialog";
 import { CardFormDialog } from "../features/cards/CardFormDialog";
+import { NoteFormDialog } from "../features/notes/NoteFormDialog";
 import { VaultTable } from "../features/dashboard/VaultTable";
 import { NewItemMenu } from "../features/dashboard/NewItemMenu";
-import type { VaultItem } from "../types";
+import type { VaultItem, VaultNoteItem } from "../types";
 import type { PlainVaultPayload } from "../crypto/vaultKey";
 
 /**
@@ -42,7 +43,9 @@ export function DashboardPage() {
   const [query, setQuery] = useState("");
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [cardDialogOpen, setCardDialogOpen] = useState(false);
+  const [noteDialogOpen, setNoteDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<VaultItem | null>(null);
+  const [editingNote, setEditingNote] = useState<VaultNoteItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<VaultItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -121,12 +124,21 @@ export function DashboardPage() {
     setCardDialogOpen(true);
   };
 
+  const openAddNote = () => {
+    setEditingItem(null);
+    setEditingNote(null);
+    setNoteDialogOpen(true);
+  };
+
   const openEdit = (item: VaultItem) => {
     setEditingItem(item);
     if (item.type === "LOGIN") {
       setLoginDialogOpen(true);
     } else if (item.type === "CARD") {
       setCardDialogOpen(true);
+    } else if (item.type === "NOTE") {
+      setEditingNote(item);
+      setNoteDialogOpen(true);
     }
   };
 
@@ -144,6 +156,18 @@ export function DashboardPage() {
       await addCredential(data);
       toast(data.type === "LOGIN" ? "Login added" : "Card added", "success");
     }
+  };
+
+  const handleAddOrUpdateNote = async (data: PlainVaultPayload) => {
+    if (editingNote) {
+      await updateCredential(editingNote.id, data);
+      toast("Note updated", "success");
+    } else {
+      await addCredential(data);
+      toast("Note added", "success");
+    }
+    setNoteDialogOpen(false);
+    setEditingNote(null);
   };
 
   const confirmDelete = async () => {
@@ -188,7 +212,7 @@ export function DashboardPage() {
               <NewItemMenu
                 onNewLogin={openAddLogin}
                 onNewCard={openAddCard}
-                onNewNote={() => {}}
+                onNewNote={openAddNote}
                 onNewEnv={() => {}}
               />
               <Button variant="outline" size="sm" onClick={onLock}>
@@ -307,10 +331,26 @@ export function DashboardPage() {
         initial={editingItem?.type === "CARD" ? editingItem : null}
       />
 
+      <NoteFormDialog
+        open={noteDialogOpen}
+        onClose={() => {
+          setNoteDialogOpen(false);
+          setEditingNote(null);
+        }}
+        onSubmit={handleAddOrUpdateNote}
+        initial={editingNote}
+      />
+
       <Dialog
         open={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}
-        title={deletingItem?.type === "CARD" ? "Delete payment card?" : "Delete credential?"}
+        title={
+          deletingItem?.type === "CARD"
+            ? "Delete payment card?"
+            : deletingItem?.type === "NOTE"
+              ? "Delete note?"
+              : "Delete credential?"
+        }
         description="This action cannot be undone."
         size="sm"
         footer={

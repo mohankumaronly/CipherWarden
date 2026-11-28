@@ -9,6 +9,7 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  FileText,
   Pencil,
   Star,
   Trash2,
@@ -19,8 +20,9 @@ import { useToast } from "../../components/ui/Toast";
 import { useVault } from "../../contexts/VaultContext";
 import { CredentialRow } from "../credentials/CredentialRow";
 import { CardRow } from "../cards/CardRow";
+import { NoteRow } from "../notes/NoteRow";
 import { QuickFolderMenu } from "./QuickFolderMenu";
-import type { VaultItem, VaultLoginItem, VaultCardItem } from "../../types";
+import type { VaultItem, VaultLoginItem, VaultCardItem, VaultNoteItem } from "../../types";
 import { avatarColor, formatRelativeTime, initials } from "../../utils/format";
 
 interface VaultTableProps {
@@ -60,7 +62,15 @@ function TableItemAvatar({ item }: { item: VaultItem }) {
     );
   }
 
-  if (item.type === "NOTE" || item.type === "ENV") {
+  if (item.type === "NOTE") {
+    return (
+      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-blue-200 bg-blue-50 text-blue-600 shadow-2xs dark:border-blue-800 dark:bg-blue-950/40 dark:text-blue-400">
+        <FileText className="h-4 w-4" />
+      </div>
+    );
+  }
+
+  if (item.type === "ENV") {
     return <div>Coming soon</div>;
   }
 
@@ -103,12 +113,29 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const copySecret = async (item: VaultItem) => {
-    if (item.type === "NOTE" || item.type === "ENV") return;
-    const textToCopy = item.type === "LOGIN" ? item.password : item.cardNumber.replace(/\s+/g, "");
+    if (item.type === "ENV") {
+      toast("Not implemented", "info");
+      return;
+    }
+
+    let textToCopy = "";
+    let toastMsg = "";
+
+    if (item.type === "LOGIN") {
+      textToCopy = item.password;
+      toastMsg = "Password copied";
+    } else if (item.type === "CARD") {
+      textToCopy = item.cardNumber.replace(/\s+/g, "");
+      toastMsg = "Card number copied";
+    } else if (item.type === "NOTE") {
+      textToCopy = item.content;
+      toastMsg = "Note copied";
+    }
+
     try {
       await navigator.clipboard.writeText(textToCopy);
       setCopiedId(item.id);
-      toast(item.type === "LOGIN" ? "Password copied" : "Card number copied", "success");
+      toast(toastMsg, "success");
       setTimeout(() => setCopiedId(null), 2000);
     } catch {
       toast("Could not copy to clipboard", "error");
@@ -138,7 +165,7 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
             {items.map((item) => {
-              if (item.type === "NOTE" || item.type === "ENV") {
+              if (item.type === "ENV") {
                 return (
                   <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800">
                     <td colSpan={4} className="px-4 py-3.5 text-center text-sm text-slate-500">
@@ -149,7 +176,20 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
               }
 
               const isLogin = item.type === "LOGIN";
-              const primarySubtitle = isLogin ? item.username : item.cardholderName || "Payment card";
+              const isCard = item.type === "CARD";
+              const isNote = item.type === "NOTE";
+              let primarySubtitle = "—";
+              if (isLogin) {
+                primarySubtitle = item.username || "—";
+              } else if (isCard) {
+                primarySubtitle = item.cardholderName || "Payment card";
+              } else if (isNote) {
+                primarySubtitle = item.content
+                  ? item.content.length > 60
+                    ? `${item.content.slice(0, 60)}…`
+                    : item.content
+                  : "Empty note";
+              }
               const isCopied = copiedId === item.id;
 
               return (
@@ -166,9 +206,14 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
                           <span className="truncate text-sm font-semibold text-slate-900 dark:text-white">
                             {item.title}
                           </span>
-                          {!isLogin && (
+                          {isCard && (
                             <Badge tone="slate" className="shrink-0">
                               Card
+                            </Badge>
+                          )}
+                          {isNote && (
+                            <Badge tone="slate" className="shrink-0">
+                              Note
                             </Badge>
                           )}
                           {isLogin && item.url && (
@@ -228,8 +273,20 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
                         variant="ghost"
                         size="sm"
                         onClick={() => copySecret(item)}
-                        aria-label={isLogin ? "Copy password" : "Copy card number"}
-                        title={isLogin ? "Copy password" : "Copy card number"}
+                        aria-label={
+                          isLogin
+                            ? "Copy password"
+                            : isCard
+                              ? "Copy card number"
+                              : "Copy note content"
+                        }
+                        title={
+                          isLogin
+                            ? "Copy password"
+                            : isCard
+                              ? "Copy card number"
+                              : "Copy note content"
+                        }
                       >
                         {isCopied ? (
                           <Check className="h-4 w-4 text-emerald-500" />
@@ -267,24 +324,37 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
       {/* Mobile Stacked List Fallback */}
       <div className="md:hidden space-y-3 p-4">
         {items.map((item) => {
-          if (item.type === "NOTE" || item.type === "ENV") {
+          if (item.type === "ENV") {
             return (
               <div key={item.id} className="p-4 text-center text-sm text-slate-500">
                 <div>Coming soon</div>
               </div>
             );
           }
-          return item.type === "LOGIN" ? (
-            <CredentialRow
+          if (item.type === "LOGIN") {
+            return (
+              <CredentialRow
+                key={item.id}
+                credential={item as VaultLoginItem}
+                onEdit={() => onEdit(item)}
+                onDelete={() => onDelete(item)}
+              />
+            );
+          }
+          if (item.type === "CARD") {
+            return (
+              <CardRow
+                key={item.id}
+                card={item as VaultCardItem}
+                onEdit={() => onEdit(item)}
+                onDelete={() => onDelete(item)}
+              />
+            );
+          }
+          return (
+            <NoteRow
               key={item.id}
-              credential={item as VaultLoginItem}
-              onEdit={() => onEdit(item)}
-              onDelete={() => onDelete(item)}
-            />
-          ) : (
-            <CardRow
-              key={item.id}
-              card={item as VaultCardItem}
+              note={item as VaultNoteItem}
               onEdit={() => onEdit(item)}
               onDelete={() => onDelete(item)}
             />
