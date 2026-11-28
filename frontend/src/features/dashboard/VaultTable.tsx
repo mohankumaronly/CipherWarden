@@ -6,6 +6,7 @@
 import { useState } from "react";
 import {
   Check,
+  Code,
   Copy,
   CreditCard,
   ExternalLink,
@@ -21,8 +22,16 @@ import { useVault } from "../../contexts/VaultContext";
 import { CredentialRow } from "../credentials/CredentialRow";
 import { CardRow } from "../cards/CardRow";
 import { NoteRow } from "../notes/NoteRow";
+import { EnvRow } from "../env/EnvRow";
+import { serializeEnv } from "../env/envSerializer";
 import { QuickFolderMenu } from "./QuickFolderMenu";
-import type { VaultItem, VaultLoginItem, VaultCardItem, VaultNoteItem } from "../../types";
+import type {
+  VaultItem,
+  VaultLoginItem,
+  VaultCardItem,
+  VaultNoteItem,
+  VaultEnvItem,
+} from "../../types";
 import { avatarColor, formatRelativeTime, initials } from "../../utils/format";
 
 interface VaultTableProps {
@@ -71,7 +80,11 @@ function TableItemAvatar({ item }: { item: VaultItem }) {
   }
 
   if (item.type === "ENV") {
-    return <div>Coming soon</div>;
+    return (
+      <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-purple-200 bg-purple-50 text-purple-600 shadow-2xs dark:border-purple-800 dark:bg-purple-950/40 dark:text-purple-400">
+        <Code className="h-4 w-4" />
+      </div>
+    );
   }
 
   const domain = getDomain(item.url);
@@ -113,11 +126,6 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const copySecret = async (item: VaultItem) => {
-    if (item.type === "ENV") {
-      toast("Not implemented", "info");
-      return;
-    }
-
     let textToCopy = "";
     let toastMsg = "";
 
@@ -130,6 +138,9 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
     } else if (item.type === "NOTE") {
       textToCopy = item.content;
       toastMsg = "Note copied";
+    } else if (item.type === "ENV") {
+      textToCopy = serializeEnv(item.entries ?? []);
+      toastMsg = "Environment copied";
     }
 
     try {
@@ -165,19 +176,10 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
             {items.map((item) => {
-              if (item.type === "ENV") {
-                return (
-                  <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800">
-                    <td colSpan={4} className="px-4 py-3.5 text-center text-sm text-slate-500">
-                      <div>Coming soon</div>
-                    </td>
-                  </tr>
-                );
-              }
-
               const isLogin = item.type === "LOGIN";
               const isCard = item.type === "CARD";
               const isNote = item.type === "NOTE";
+              const isEnv = item.type === "ENV";
               let primarySubtitle = "—";
               if (isLogin) {
                 primarySubtitle = item.username || "—";
@@ -189,6 +191,11 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
                     ? `${item.content.slice(0, 60)}…`
                     : item.content
                   : "Empty note";
+              } else if (isEnv) {
+                const count = item.entries?.length ?? 0;
+                primarySubtitle = item.environment
+                  ? `${item.environment} · ${count} ${count === 1 ? "entry" : "entries"}`
+                  : `${count} ${count === 1 ? "entry" : "entries"}`;
               }
               const isCopied = copiedId === item.id;
 
@@ -214,6 +221,11 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
                           {isNote && (
                             <Badge tone="slate" className="shrink-0">
                               Note
+                            </Badge>
+                          )}
+                          {isEnv && (
+                            <Badge tone="slate" className="shrink-0">
+                              Env
                             </Badge>
                           )}
                           {isLogin && item.url && (
@@ -278,14 +290,18 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
                             ? "Copy password"
                             : isCard
                               ? "Copy card number"
-                              : "Copy note content"
+                              : isNote
+                                ? "Copy note content"
+                                : "Copy all environment variables"
                         }
                         title={
                           isLogin
                             ? "Copy password"
                             : isCard
                               ? "Copy card number"
-                              : "Copy note content"
+                              : isNote
+                                ? "Copy note content"
+                                : "Copy all environment variables"
                         }
                       >
                         {isCopied ? (
@@ -326,9 +342,12 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
         {items.map((item) => {
           if (item.type === "ENV") {
             return (
-              <div key={item.id} className="p-4 text-center text-sm text-slate-500">
-                <div>Coming soon</div>
-              </div>
+              <EnvRow
+                key={item.id}
+                env={item as VaultEnvItem}
+                onEdit={() => onEdit(item)}
+                onDelete={() => onDelete(item)}
+              />
             );
           }
           if (item.type === "LOGIN") {
