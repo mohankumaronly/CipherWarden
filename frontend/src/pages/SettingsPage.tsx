@@ -3,17 +3,23 @@
  * @description Vault settings shell housing Import, Export, and danger zone management controls.
  */
 
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { Link } from "react-router-dom";
 import { ArrowLeft, Menu } from "lucide-react";
 import { VaultLayout } from "../layouts/VaultLayout";
 import { Button } from "../components/ui/Button";
 import { useVault } from "../contexts/VaultContext";
+import { useToast } from "../components/ui/Toast";
+import type { PlainVaultPayload } from "../crypto/vaultKey";
 import {
   exportAsJson,
   exportAsCsv,
   downloadFile,
 } from "../features/export/exportUtils";
+import {
+  parseCipherWardenJson,
+  parseChromeCsv,
+} from "../features/import/importUtils";
 
 /**
  * SettingsPage presents configuration sections for data backup export,
@@ -21,7 +27,14 @@ import {
  */
 export function SettingsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { credentials, folders, vaultId } = useVault();
+  const { credentials, folders, vaultId, addCredential, createFolder } = useVault();
+  const { toast } = useToast();
+
+  const [importStatus, setImportStatus] = useState<
+    "idle" | "parsing" | "importing" | "done" | "error"
+  >("idle");
+  const [importError, setImportError] = useState<string | null>(null);
+  const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
 
   // JSON Export handler:
   const handleExportJson = () => {
@@ -36,6 +49,74 @@ export function SettingsPage() {
     const content = exportAsCsv(credentials);
     const date = new Date().toISOString().split("T")[0];
     downloadFile(`cipherwarden-logins-${date}.csv`, content, "text/csv");
+  };
+
+  // Import handler:
+  const handleFileSelected = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setImportStatus("parsing");
+    setImportError(null);
+
+    try {
+      const raw = await file.text();
+      const isJson = file.name.endsWith(".json");
+
+      let items: Array<PlainVaultPayload & { folderName?: string }>;
+      let folderNames: string[] = [];
+
+      if (isJson) {
+        const parsed = parseCipherWardenJson(raw);
+        items = parsed.items;
+        folderNames = parsed.folders;
+        if (parsed.vaultId && vaultId && parsed.vaultId !== vaultId) {
+          toast(
+            "Notice: Backup vault ID differs from current vault. Restoring items into current vault.",
+            "info"
+          );
+        }
+      } else {
+        items = parseChromeCsv(raw);
+      }
+
+      setImportStatus("importing");
+      setImportProgress({ current: 0, total: items.length });
+
+      // Import folders first (for JSON imports).
+      const folderMap = new Map<string, string>();
+      for (const folderName of folderNames) {
+        const existing = folders.find((f) => f.name === folderName);
+        if (existing) {
+          folderMap.set(folderName, existing.id);
+        } else {
+          const created = await createFolder(folderName);
+          folderMap.set(folderName, created.id);
+        }
+      }
+
+      // Import each item.
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        const folderId = item.folderName ? folderMap.get(item.folderName) : null;
+
+        const payload: PlainVaultPayload = {
+          ...item,
+          folderId: folderId ?? null,
+          title: item.title || `Imported Item ${i + 1}`,
+        };
+
+        await addCredential(payload);
+        setImportProgress({ current: i + 1, total: items.length });
+      }
+
+      setImportStatus("done");
+      toast(`Successfully imported ${items.length} items.`, "success");
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : "Import failed");
+      setImportStatus("error");
+    } finally {
+      e.target.value = "";
+    }
   };
 
   return (
@@ -99,15 +180,55 @@ export function SettingsPage() {
               Import Data
             </h2>
             <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Import from another password manager.
+              Import from a CipherWarden JSON backup or standard Chrome/Edge CSV.
             </p>
             <div className="mt-4">
               <input
                 type="file"
                 accept=".json,.csv"
-                className="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-950/40 dark:file:text-brand-300"
+                onChange={handleFileSelected}
+                disabled={importStatus === "parsing" || importStatus === "importing"}
+                className="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 disabled:opacity-50 disabled:cursor-not-allowed dark:file:bg-brand-950/40 dark:file:text-brand-300"
               />
             </div>
+
+            {importStatus === "parsing" && (
+              <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">
+                Parsing backup file…
+              </p>
+            )}
+
+            {importStatus === "importing" && (
+              <div className="mt-3 space-y-1.5">
+                <p className="text-sm text-brand-600 font-medium dark:text-brand-400">
+                  Importing {importProgress.current} / {importProgress.total} items…
+                </p>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div
+                    className="h-full bg-brand-600 transition-all duration-200"
+                    style={{
+                      width: `${
+                        importProgress.total > 0
+                          ? (importProgress.current / importProgress.total) * 100
+                          : 0
+                      }%`,
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+
+            {importStatus === "done" && (
+              <p className="mt-3 text-sm text-emerald-600 font-medium dark:text-emerald-400">
+                Imported {importProgress.total} items successfully.
+              </p>
+            )}
+
+            {importStatus === "error" && importError && (
+              <div className="mt-3 rounded-lg border border-red-200 bg-red-50 px-3.5 py-2 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                {importError}
+              </div>
+            )}
           </section>
 
           {/* Danger Zone */}
