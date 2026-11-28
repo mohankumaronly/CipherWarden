@@ -2,7 +2,7 @@
 
 A zero-knowledge, Bitwarden-style password manager built with React, Express, and WebCrypto.
 
-[![Version](https://img.shields.io/badge/version-v2.2.0-blue.svg)](https://github.com/mohankumaronly/CipherWarden)
+[![Version](https://img.shields.io/badge/version-v2.3.0-blue.svg)](https://github.com/mohankumaronly/CipherWarden)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
@@ -15,11 +15,12 @@ CipherWarden is an end-to-end encrypted, self-hosted password and credential vau
 
 ---
 
-## Features (Version 2.2)
+## Features (Version 2.3)
 
 - **Multi-Item Vault:** Store Logins, Payment Cards, Secure Notes, and Developer Environment Variables in a unified, strongly typed vault schema.
 - **Secure Notes:** Store encrypted free-form text notes alongside logins and cards.
 - **Developer Env Vars:** Store structured environment variables (key-value pairs) with per-entry secret masking, bulk paste from `.env`, and download as `.txt`.
+- **Import/Export:** Backup your entire vault as JSON, or export logins as CSV for migration. Import from a CipherWarden backup or any standard Chrome/Edge CSV.
 - **Organization:** Custom Folders, Favorites, and Type filters (Login/Card/Notes/Env Vars).
 - **Bitwarden-Style UI:** Full-width data table with a responsive collapsible sidebar for mobile.
 - **Password Generator:** Built-in CSPRNG generator (Password, Passphrase, PIN) with rejection sampling. See the [Password Generator documentation](frontend/src/features/generator/README.md) for configuration and entropy details.
@@ -69,6 +70,8 @@ CipherWarden supports four distinct item types stored as AES-256-GCM encrypted J
 - **NOTE:** `content`, `notes` (optional).
 - **ENV:** `environment`, `entries` (`key`, `value`, `isSecret`), `notes` (optional).
 
+The vault backup format also serializes organizational **Folders** (`name`), resolving item `folderId` references to portable `folderName` strings.
+
 ---
 
 ## Tech Stack
@@ -114,10 +117,12 @@ CipherWarden/
 │       │   ├── credentials/         # CredentialFormDialog, CredentialRow
 │       │   ├── dashboard/           # Sidebar, VaultTable, NewItemMenu, QuickFolderMenu
 │       │   ├── env/                 # EnvFormDialog, EnvRow, envSerializer parser & exporter
+│       │   ├── export/              # exportUtils (JSON backup, RFC 4180 CSV export)
 │       │   ├── generator/           # Password, Passphrase & PIN controls and README
+│       │   ├── import/              # importUtils (CipherWarden JSON & Chrome CSV parsers)
 │       │   └── notes/               # NoteFormDialog, NoteRow
 │       ├── layouts/                 # AppLayout, VaultLayout, MarketingLayout
-│       ├── pages/                   # LandingPage, SetupVaultPage, UnlockVaultPage, DashboardPage
+│       ├── pages/                   # LandingPage, SetupVaultPage, UnlockVaultPage, DashboardPage, SettingsPage
 │       └── services/                # API clients (api, vaultApi, folderApi, vaultItemApi)
 ├── CipherWarden.postman_collection.json
 └── README.md
@@ -185,6 +190,24 @@ CipherWarden/
    Open **http://localhost:5173** in your browser.
 
 > **Note on CORS:** The frontend must run on the exact port specified in the backend's `CLIENT_ORIGIN` (default `http://localhost:5173`) or CORS will block requests.
+
+---
+
+## Data Portability (Import & Export)
+
+CipherWarden provides full client-side data portability via the Settings page (`/settings`).
+
+### 1. Export Formats
+- **JSON Backup (`.json`):** Exports your entire vault, including Logins, Payment Cards, Secure Notes, Developer Environment Variables, and organizational Folders. Schema version 1 preserves item structures and resolves folder IDs to portable folder names for cross-instance migration.
+- **CSV Export (`.csv`):** Exports login credentials in standard format (`name,url,username,password,notes`) according to RFC 4180 (handling quoted fields, doubled quotes, and embedded commas) for portability into other password managers.
+
+> [!WARNING]
+> Exported JSON and CSV files contain **unencrypted plaintext** passwords and secrets. Store backups on encrypted media and delete them when no longer needed.
+
+### 2. Import Formats
+- **CipherWarden JSON Backup:** Restores all four item types and recreates organizational folders dynamically. Backup vault IDs are verified gracefully without blocking migration across instances.
+- **Chrome / Edge CSV:** Imports login records from standard browser CSV credential exports.
+- **Client-Side Encryption:** All imported items are immediately encrypted with your Data Encryption Key (DEK) in memory before transmission to the server.
 
 ---
 
