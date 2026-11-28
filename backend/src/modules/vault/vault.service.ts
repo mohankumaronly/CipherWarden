@@ -1,5 +1,6 @@
 import argon2 from "argon2";
 import { AppError } from "../../common/errors/AppError";
+import { prisma } from "../../config/prisma";
 import { sessionService } from "../session/session.service";
 import { vaultRepository } from "./vault.repository";
 import type { SetupVaultInput, UpdateKeyEnvelopeInput, VaultMetadataDto } from "./vault.types";
@@ -97,4 +98,19 @@ export const vaultService = {
 
     return { vaultId };
   },
+
+  async wipeVault(vaultId: string): Promise<{ deletedItems: number; deletedFolders: number }> {
+    // Use a transaction so both deletes succeed or neither does.
+    const [items, folders] = await prisma.$transaction([
+      prisma.vaultItem.deleteMany({ where: { vaultId } }),
+      prisma.folder.deleteMany({ where: { vaultId } }),
+    ]);
+    return { deletedItems: items.count, deletedFolders: folders.count };
+  },
 };
+
+export async function wipeVault(
+  vaultId: string
+): Promise<{ deletedItems: number; deletedFolders: number }> {
+  return vaultService.wipeVault(vaultId);
+}

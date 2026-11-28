@@ -57,4 +57,15 @@ export const vaultController = {
     await auditService.log("vault.key_envelope_updated", { vaultId, req });
     res.status(200).json(ok(result, "Key envelope updated"));
   },
+
+  async wipeItems(req: Request, res: Response) {
+    const vaultId = req.session!.vaultId;
+    const result = await vaultService.wipeVault(vaultId);
+    await auditService.log("vault.wiped", { vaultId, metadata: result, req });
+    res.status(200).json({ success: true, data: result, ...result });
+  },
 };
+
+export async function wipeItems(req: Request, res: Response) {
+  return vaultController.wipeItems(req, res);
+}
