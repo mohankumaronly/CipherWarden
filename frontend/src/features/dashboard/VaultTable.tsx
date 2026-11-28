@@ -60,6 +60,10 @@ function TableItemAvatar({ item }: { item: VaultItem }) {
     );
   }
 
+  if (item.type === "NOTE" || item.type === "ENV") {
+    return <div>Coming soon</div>;
+  }
+
   const domain = getDomain(item.url);
   if (domain && !failed) {
     return (
@@ -99,6 +103,7 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const copySecret = async (item: VaultItem) => {
+    if (item.type === "NOTE" || item.type === "ENV") return;
     const textToCopy = item.type === "LOGIN" ? item.password : item.cardNumber.replace(/\s+/g, "");
     try {
       await navigator.clipboard.writeText(textToCopy);
@@ -133,6 +138,16 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
             {items.map((item) => {
+              if (item.type === "NOTE" || item.type === "ENV") {
+                return (
+                  <tr key={item.id} className="border-b border-slate-100 dark:border-slate-800">
+                    <td colSpan={4} className="px-4 py-3.5 text-center text-sm text-slate-500">
+                      <div>Coming soon</div>
+                    </td>
+                  </tr>
+                );
+              }
+
               const isLogin = item.type === "LOGIN";
               const primarySubtitle = isLogin ? item.username : item.cardholderName || "Payment card";
               const isCopied = copiedId === item.id;
@@ -251,8 +266,15 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
 
       {/* Mobile Stacked List Fallback */}
       <div className="md:hidden space-y-3 p-4">
-        {items.map((item) =>
-          item.type === "LOGIN" ? (
+        {items.map((item) => {
+          if (item.type === "NOTE" || item.type === "ENV") {
+            return (
+              <div key={item.id} className="p-4 text-center text-sm text-slate-500">
+                <div>Coming soon</div>
+              </div>
+            );
+          }
+          return item.type === "LOGIN" ? (
             <CredentialRow
               key={item.id}
               credential={item as VaultLoginItem}
@@ -266,8 +288,8 @@ export function VaultTable({ items, onEdit, onDelete }: VaultTableProps) {
               onEdit={() => onEdit(item)}
               onDelete={() => onDelete(item)}
             />
-          )
-        )}
+          );
+        })}
       </div>
     </div>
   );

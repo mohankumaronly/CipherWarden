@@ -85,6 +85,21 @@ export type PlainVaultPayload =
       cvv: string;
       notes?: string;
       folderId?: string | null;
+    }
+  | {
+      type: "NOTE";
+      title: string;
+      content: string;
+      notes?: string;
+      folderId?: string | null;
+    }
+  | {
+      type: "ENV";
+      title: string;
+      environment: string;
+      entries: Array<{ key: string; value: string; isSecret: boolean }>;
+      notes?: string;
+      folderId?: string | null;
     };
 
 /** @deprecated Use PlainVaultPayload. Kept for backwards compat during migration. */

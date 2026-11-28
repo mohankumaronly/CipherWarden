@@ -51,7 +51,16 @@ export function DashboardPage() {
     if (activeFilter.kind === "all") return "All Items";
     if (activeFilter.kind === "favorites") return "Favorites";
     if (activeFilter.kind === "type") {
-      return activeFilter.type === "LOGIN" ? "Logins" : "Cards";
+      switch (activeFilter.type) {
+        case "LOGIN":
+          return "Logins";
+        case "CARD":
+          return "Cards";
+        case "NOTE":
+          return "Notes";
+        case "ENV":
+          return "Env Vars";
+      }
     }
     if (activeFilter.kind === "folder") {
       const folder = folders.find((f) => f.id === activeFilter.folderId);
@@ -84,6 +93,18 @@ export function DashboardPage() {
       if (item.type === "CARD") {
         return [item.title, item.cardholderName, item.cardNumber].some((field) =>
           field.toLowerCase().includes(q)
+        );
+      }
+      if (item.type === "NOTE") {
+        return [item.title, item.content].some((field) =>
+          field.toLowerCase().includes(q)
+        );
+      }
+      if (item.type === "ENV") {
+        return (
+          [item.title, item.environment].some((field) =>
+            field.toLowerCase().includes(q)
+          ) || item.entries.some((entry) => entry.key.toLowerCase().includes(q))
         );
       }
       return false;
@@ -164,7 +185,12 @@ export function DashboardPage() {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              <NewItemMenu onNewLogin={openAddLogin} onNewCard={openAddCard} />
+              <NewItemMenu
+                onNewLogin={openAddLogin}
+                onNewCard={openAddCard}
+                onNewNote={() => {}}
+                onNewEnv={() => {}}
+              />
               <Button variant="outline" size="sm" onClick={onLock}>
                 <Lock className="h-4 w-4" />
                 Lock vault
