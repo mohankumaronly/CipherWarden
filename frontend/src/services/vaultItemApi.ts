@@ -50,10 +50,10 @@ export const vaultItemApi = {
   },
 
   wipeVault() {
-    return api.raw<{ deletedItems: number }>("/credentials/wipe", { method: "DELETE", csrf: true });
+    return api.delete<{ deletedItems: number; deletedFolders: number }>("/vault/items");
   },
 };
 
-export const wipeVault = async (): Promise<{ deletedItems: number }> => {
-  return vaultItemApi.wipeVault();
+export const wipeVault = async (): Promise<{ deletedItems: number; deletedFolders: number }> => {
+  return api.delete("/vault/items");
 };

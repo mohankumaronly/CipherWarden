@@ -67,4 +67,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 export const api = {
   baseUrl: API_BASE_URL,
   raw: request,
+  delete<T>(path: string, options?: Omit<RequestOptions, "method">) {
+    return request<T>(path, { ...options, method: "DELETE", csrf: true });
+  },
 };
