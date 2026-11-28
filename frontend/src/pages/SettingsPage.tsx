@@ -1,0 +1,101 @@
+/**
+ * @file SettingsPage.tsx
+ * @description Vault settings shell housing Import, Export, and danger zone management controls.
+ */
+
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowLeft, Menu } from "lucide-react";
+import { VaultLayout } from "../layouts/VaultLayout";
+import { Button } from "../components/ui/Button";
+
+/**
+ * SettingsPage presents configuration sections for data backup export,
+ * third-party password manager import, and vault management.
+ */
+export function SettingsPage() {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  return (
+    <VaultLayout sidebarOpen={sidebarOpen} onCloseSidebar={() => setSidebarOpen(false)}>
+      <div className="flex flex-col min-h-full w-full min-w-0">
+        {/* Mobile top bar */}
+        <div className="md:hidden sticky top-0 z-20 flex items-center justify-between border-b border-slate-200 bg-white/80 p-4 backdrop-blur dark:border-slate-800 dark:bg-slate-900/80">
+          <button
+            type="button"
+            onClick={() => setSidebarOpen(true)}
+            className="rounded-lg border border-slate-200 bg-white p-2 text-slate-600 shadow-2xs hover:bg-slate-100 hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
+            aria-label="Open sidebar"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <span className="font-semibold text-slate-900 dark:text-white">Settings</span>
+          <div className="w-9" />
+        </div>
+
+        <div className="p-8 max-w-3xl">
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400 transition-colors mb-6"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to Dashboard</span>
+          </Link>
+
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            Settings
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Manage your vault data.
+          </p>
+
+          {/* Export Section */}
+          <section className="mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Export Vault
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Download a backup of all your items.
+            </p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <Button variant="primary">Export as JSON</Button>
+              <Button variant="outline">Export as CSV</Button>
+            </div>
+          </section>
+
+          {/* Import Section */}
+          <section className="mt-8 rounded-xl border border-slate-200 bg-white p-6 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              Import Data
+            </h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+              Import from another password manager.
+            </p>
+            <div className="mt-4">
+              <input
+                type="file"
+                accept=".json,.csv"
+                className="block w-full text-sm text-slate-500 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-brand-50 file:text-brand-700 hover:file:bg-brand-100 dark:file:bg-brand-950/40 dark:file:text-brand-300"
+              />
+            </div>
+          </section>
+
+          {/* Danger Zone */}
+          <section className="mt-8 border-t border-slate-200 pt-8 dark:border-slate-800">
+            <div className="rounded-xl border border-red-200 bg-red-50/50 p-6 dark:border-red-900/50 dark:bg-red-950/20">
+              <h2 className="text-lg font-semibold text-red-600 dark:text-red-400">
+                Danger Zone
+              </h2>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                Delete all items from your vault.
+              </p>
+              <div className="mt-4">
+                <Button variant="danger">Wipe Vault</Button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </VaultLayout>
+  );
+}
