@@ -2,7 +2,7 @@
 
 A zero-knowledge, Bitwarden-style password manager built with React, Express, and WebCrypto.
 
-[![Version](https://img.shields.io/badge/version-v2.0.0-blue.svg)](https://github.com/mohankumaronly/CipherWarden)
+[![Version](https://img.shields.io/badge/version-v2.2.0-blue.svg)](https://github.com/mohankumaronly/CipherWarden)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Node](https://img.shields.io/badge/node-%3E%3D20-green.svg)](https://nodejs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.x-blue.svg)](https://www.typescriptlang.org/)
@@ -15,10 +15,12 @@ CipherWarden is an end-to-end encrypted, self-hosted password and credential vau
 
 ---
 
-## Features (Version 2.0)
+## Features (Version 2.2)
 
-- **Multi-Item Vault:** Store both Logins and Payment Cards in a unified, strongly typed vault schema.
-- **Organization:** Custom Folders, Favorites, and Type filters (Login/Card).
+- **Multi-Item Vault:** Store Logins, Payment Cards, Secure Notes, and Developer Environment Variables in a unified, strongly typed vault schema.
+- **Secure Notes:** Store encrypted free-form text notes alongside logins and cards.
+- **Developer Env Vars:** Store structured environment variables (key-value pairs) with per-entry secret masking, bulk paste from `.env`, and download as `.txt`.
+- **Organization:** Custom Folders, Favorites, and Type filters (Login/Card/Notes/Env Vars).
 - **Bitwarden-Style UI:** Full-width data table with a responsive collapsible sidebar for mobile.
 - **Password Generator:** Built-in CSPRNG generator (Password, Passphrase, PIN) with rejection sampling. See the [Password Generator documentation](frontend/src/features/generator/README.md) for configuration and entropy details.
 - **Privacy-First Favicons:** Backend proxy fetches site icons without leaking user IPs to third parties.
@@ -58,6 +60,15 @@ flowchart LR
 
 The AAD for AES-GCM binds every item to `vaultId + itemId + encryptionVersion`. Ciphertext is not portable between items or vaults.
 
+### Data Models
+
+CipherWarden supports four distinct item types stored as AES-256-GCM encrypted JSON payloads in the database:
+
+- **LOGIN:** `username`, `password`, `url` (optional), `notes` (optional).
+- **CARD:** `cardholderName`, `cardNumber`, `expiry`, `cvv`, `notes` (optional).
+- **NOTE:** `content`, `notes` (optional).
+- **ENV:** `environment`, `entries` (`key`, `value`, `isSecret`), `notes` (optional).
+
 ---
 
 ## Tech Stack
@@ -87,7 +98,7 @@ CipherWarden/
 │       │   ├── audit/               # Security audit logging
 │       │   ├── favicon/             # Privacy-preserving favicon proxy
 │       │   ├── folders/             # Folder CRUD operations
-│       │   ├── items/               # Unified VaultItem CRUD (Logins & Cards)
+│       │   ├── items/               # Unified VaultItem CRUD (Logins, Cards, Notes, Env Vars)
 │       │   ├── session/             # Session store & lifecycle management
 │       │   └── vault/               # Vault setup, unlock, lock & key-envelope rotation
 │       ├── app.ts                   # Express application setup & middleware pipeline
@@ -102,7 +113,9 @@ CipherWarden/
 │       │   ├── cards/               # CardFormDialog, CardRow
 │       │   ├── credentials/         # CredentialFormDialog, CredentialRow
 │       │   ├── dashboard/           # Sidebar, VaultTable, NewItemMenu, QuickFolderMenu
-│       │   └── generator/           # Password, Passphrase & PIN controls and README
+│       │   ├── env/                 # EnvFormDialog, EnvRow, envSerializer parser & exporter
+│       │   ├── generator/           # Password, Passphrase & PIN controls and README
+│       │   └── notes/               # NoteFormDialog, NoteRow
 │       ├── layouts/                 # AppLayout, VaultLayout, MarketingLayout
 │       ├── pages/                   # LandingPage, SetupVaultPage, UnlockVaultPage, DashboardPage
 │       └── services/                # API clients (api, vaultApi, folderApi, vaultItemApi)
@@ -217,7 +230,7 @@ Base URL: `/api/v1`
 | **Vault** | `POST` | `/vault/lock` | Session | Destroys current session and clears server session token |
 | **Vault** | `PUT` | `/vault/key-envelope` | Session | Rotates wrapped DEK envelope |
 | **Vault Items** | `GET` | `/credentials` | Session | Lists all encrypted vault items for the authenticated vault |
-| **Vault Items** | `POST` | `/credentials` | Session | Creates a new encrypted vault item (LOGIN or CARD) |
+| **Vault Items** | `POST` | `/credentials` | Session | Creates a new encrypted vault item (`LOGIN`, `CARD`, `NOTE`, or `ENV`) |
 | **Vault Items** | `GET` | `/credentials/:id` | Session | Fetches a single encrypted vault item by ID |
 | **Vault Items** | `PUT` | `/credentials/:id` | Session | Updates item ciphertext or metadata (optimistic concurrency via `expectedRecordVersion`) |
 | **Vault Items** | `DELETE` | `/credentials/:id` | Session | Permanently deletes a vault item |
@@ -228,7 +241,7 @@ Base URL: `/api/v1`
 | **Security** | `GET` | `/csrf` | Session | Returns CSRF token for the active session |
 | **Health** | `GET` | `/health` | Public | Liveness probe returning status and uptime |
 
-*(Note: The vault items endpoint path remains `/credentials` for backward compatibility, while the underlying data model and wire schema represent the polymorphic `VaultItem`).*
+*(Note: The vault items endpoint path remains `/credentials` for backward compatibility, while the underlying data model and wire schema represent polymorphic `VaultItem` records with `type` supporting `"LOGIN"`, `"CARD"`, `"NOTE"`, and `"ENV"`).*
 
 ---
 
