@@ -28,7 +28,7 @@ export interface SessionResponse {
 }
 
 /** Discriminator for vault item types. Open string allows future types without schema changes. */
-export type VaultItemType = "LOGIN" | "CARD";
+export type VaultItemType = "LOGIN" | "CARD" | "NOTE" | "ENV";
 
 /** Wire record returned by the backend for every vault item (ciphertext not yet decrypted). */
 export interface VaultItemRecord {
@@ -79,8 +79,41 @@ export interface VaultCardItem {
   updatedAt: string;
 }
 
+export interface VaultNoteItem {
+  id: string;
+  type: "NOTE";
+  isFavorite: boolean;
+  folderId: string | null;
+  title: string;
+  content: string;
+  notes?: string;
+  recordVersion: number;
+  encryptionVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface VaultEnvItem {
+  id: string;
+  type: "ENV";
+  isFavorite: boolean;
+  folderId: string | null;
+  title: string;
+  environment: string;
+  entries: Array<{ key: string; value: string; isSecret: boolean }>;
+  notes?: string;
+  recordVersion: number;
+  encryptionVersion: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
 /** Discriminated union of all decrypted vault item types. */
-export type VaultItem = VaultLoginItem | VaultCardItem;
+export type VaultItem =
+  | VaultLoginItem
+  | VaultCardItem
+  | VaultNoteItem
+  | VaultEnvItem;
 
 /** Representation of an organisational folder. */
 export interface VaultFolder {

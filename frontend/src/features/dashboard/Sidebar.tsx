@@ -5,7 +5,9 @@
 
 import { useState, type FormEvent } from "react";
 import {
+  Code,
   CreditCard,
+  FileText,
   Folder as FolderIcon,
   FolderPlus,
   KeyRound,
@@ -46,6 +48,8 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const totalLogins = credentials.filter((c) => c.type === "LOGIN").length;
   const totalCards = credentials.filter((c) => c.type === "CARD").length;
+  const totalNotes = credentials.filter((c) => c.type === "NOTE").length;
+  const totalEnvs = credentials.filter((c) => c.type === "ENV").length;
   const totalFavorites = credentials.filter((c) => c.isFavorite).length;
 
   const handleSelectFilter = (filter: VaultFilter) => {
@@ -190,6 +194,36 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
               </div>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
                 {totalCards}
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectFilter({ kind: "type", type: "NOTE" })}
+              className={navItemClass(
+                activeFilter.kind === "type" && activeFilter.type === "NOTE"
+              )}
+            >
+              <div className="flex items-center gap-2.5">
+                <FileText className="h-4 w-4" />
+                <span>Notes</span>
+              </div>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                {totalNotes}
+              </span>
+            </button>
+
+            <button
+              onClick={() => handleSelectFilter({ kind: "type", type: "ENV" })}
+              className={navItemClass(
+                activeFilter.kind === "type" && activeFilter.type === "ENV"
+              )}
+            >
+              <div className="flex items-center gap-2.5">
+                <Code className="h-4 w-4" />
+                <span>Env Vars</span>
+              </div>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600 dark:bg-slate-800 dark:text-slate-400">
+                {totalEnvs}
               </span>
             </button>
           </div>

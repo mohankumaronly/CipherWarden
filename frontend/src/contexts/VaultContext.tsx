@@ -23,7 +23,7 @@ import { vaultItemApi } from "../services/vaultItemApi";
 import { folderApi } from "../services/folderApi";
 import { setCsrfToken } from "../services/api";
 import { vaultApi } from "../services/vaultApi";
-import type { VaultFilter, VaultFolder, VaultItem } from "../types";
+import type { VaultFilter, VaultFolder, VaultItem, VaultItemType } from "../types";
 
 const AUTO_LOCK_MS = 3 * 60 * 1000; // 3 minutes inactivity
 const MAX_SESSION_MS = 5 * 60 * 1000; // 5 minutes hard cap
@@ -124,7 +124,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
             );
             // Legacy items encrypted before Phase 6.0 don't have `type` in the
             // JSON payload. Fall back to the `type` column returned by the backend.
-            const resolvedType = plain.type ?? (r.type as "LOGIN" | "CARD") ?? "LOGIN";
+            const resolvedType: VaultItemType = (plain.type ?? r.type ?? "LOGIN") as VaultItemType;
             return {
               ...plain,
               type: resolvedType,
