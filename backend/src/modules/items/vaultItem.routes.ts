@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { csrfProtection } from "../../common/middleware/csrfProtection";
 import { requireSession } from "../../common/middleware/sessionMiddleware";
 import { validateRequest } from "../../common/middleware/validateRequest";
 import { vaultItemController } from "./vaultItem.controller";
@@ -36,6 +37,9 @@ router.put(
   validateRequest({ params: vaultItemIdParamSchema, body: updateVaultItemSchema }),
   vaultItemController.update
 );
+
+/** DELETE /api/v1/credentials/wipe — permanently wipe all items and folders in the vault. */
+router.delete("/wipe", requireSession, csrfProtection, vaultItemController.wipe);
 
 /** DELETE /api/v1/credentials/:id — permanently remove a vault item. */
 router.delete(

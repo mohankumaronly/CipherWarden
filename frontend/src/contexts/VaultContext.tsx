@@ -54,6 +54,7 @@ interface VaultContextValue {
   loadFolders: () => Promise<void>;
   createFolder: (name: string) => Promise<VaultFolder>;
   deleteFolder: (id: string) => Promise<void>;
+  wipeVault: () => Promise<void>;
 }
 
 const VaultContext = createContext<VaultContextValue | null>(null);
@@ -169,6 +170,14 @@ export function VaultProvider({ children }: { children: ReactNode }) {
     setCredentials((prev) =>
       prev.map((c) => (c.folderId === id ? { ...c, folderId: null } : c))
     );
+  }, []);
+
+  const wipeVault = useCallback(async () => {
+    await vaultItemApi.wipeVault();
+    setCredentials([]);
+    setFolders([]);
+    setActiveFilter({ kind: "all" });
+    // Do NOT clear the session. The user is still unlocked.
   }, []);
 
   const finalizeUnlock = useCallback(
@@ -497,6 +506,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       deleteFolder,
       toggleFavorite,
       assignFolder,
+      wipeVault,
     }),
     [
       status,
@@ -521,6 +531,7 @@ export function VaultProvider({ children }: { children: ReactNode }) {
       deleteFolder,
       toggleFavorite,
       assignFolder,
+      wipeVault,
     ]
   );
 
