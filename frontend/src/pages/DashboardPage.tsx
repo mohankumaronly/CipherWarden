@@ -16,9 +16,10 @@ import { useToast } from "../components/ui/Toast";
 import { CredentialFormDialog } from "../features/credentials/CredentialFormDialog";
 import { CardFormDialog } from "../features/cards/CardFormDialog";
 import { NoteFormDialog } from "../features/notes/NoteFormDialog";
+import { EnvFormDialog } from "../features/env/EnvFormDialog";
 import { VaultTable } from "../features/dashboard/VaultTable";
 import { NewItemMenu } from "../features/dashboard/NewItemMenu";
-import type { VaultItem, VaultNoteItem } from "../types";
+import type { VaultItem, VaultNoteItem, VaultEnvItem } from "../types";
 import type { PlainVaultPayload } from "../crypto/vaultKey";
 
 /**
@@ -44,8 +45,10 @@ export function DashboardPage() {
   const [loginDialogOpen, setLoginDialogOpen] = useState(false);
   const [cardDialogOpen, setCardDialogOpen] = useState(false);
   const [noteDialogOpen, setNoteDialogOpen] = useState(false);
+  const [envDialogOpen, setEnvDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<VaultItem | null>(null);
   const [editingNote, setEditingNote] = useState<VaultNoteItem | null>(null);
+  const [editingEnv, setEditingEnv] = useState<VaultEnvItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<VaultItem | null>(null);
   const [deleteLoading, setDeleteLoading] = useState(false);
 
@@ -104,10 +107,8 @@ export function DashboardPage() {
         );
       }
       if (item.type === "ENV") {
-        return (
-          [item.title, item.environment].some((field) =>
-            field.toLowerCase().includes(q)
-          ) || item.entries.some((entry) => entry.key.toLowerCase().includes(q))
+        return [item.title, item.environment].some((field) =>
+          field.toLowerCase().includes(q)
         );
       }
       return false;
@@ -130,6 +131,12 @@ export function DashboardPage() {
     setNoteDialogOpen(true);
   };
 
+  const openAddEnv = () => {
+    setEditingItem(null);
+    setEditingEnv(null);
+    setEnvDialogOpen(true);
+  };
+
   const openEdit = (item: VaultItem) => {
     setEditingItem(item);
     if (item.type === "LOGIN") {
@@ -139,6 +146,9 @@ export function DashboardPage() {
     } else if (item.type === "NOTE") {
       setEditingNote(item);
       setNoteDialogOpen(true);
+    } else if (item.type === "ENV") {
+      setEditingEnv(item);
+      setEnvDialogOpen(true);
     }
   };
 
@@ -168,6 +178,18 @@ export function DashboardPage() {
     }
     setNoteDialogOpen(false);
     setEditingNote(null);
+  };
+
+  const handleAddOrUpdateEnv = async (data: PlainVaultPayload) => {
+    if (editingEnv) {
+      await updateCredential(editingEnv.id, data);
+      toast("Environment updated", "success");
+    } else {
+      await addCredential(data);
+      toast("Environment added", "success");
+    }
+    setEnvDialogOpen(false);
+    setEditingEnv(null);
   };
 
   const confirmDelete = async () => {
@@ -213,7 +235,7 @@ export function DashboardPage() {
                 onNewLogin={openAddLogin}
                 onNewCard={openAddCard}
                 onNewNote={openAddNote}
-                onNewEnv={() => {}}
+                onNewEnv={openAddEnv}
               />
               <Button variant="outline" size="sm" onClick={onLock}>
                 <Lock className="h-4 w-4" />
@@ -341,6 +363,16 @@ export function DashboardPage() {
         initial={editingNote}
       />
 
+      <EnvFormDialog
+        open={envDialogOpen}
+        onClose={() => {
+          setEnvDialogOpen(false);
+          setEditingEnv(null);
+        }}
+        onSubmit={handleAddOrUpdateEnv}
+        initial={editingEnv}
+      />
+
       <Dialog
         open={Boolean(deletingItem)}
         onClose={() => setDeletingItem(null)}
@@ -349,7 +381,9 @@ export function DashboardPage() {
             ? "Delete payment card?"
             : deletingItem?.type === "NOTE"
               ? "Delete note?"
-              : "Delete credential?"
+              : deletingItem?.type === "ENV"
+                ? "Delete environment variables?"
+                : "Delete credential?"
         }
         description="This action cannot be undone."
         size="sm"
