@@ -58,6 +58,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const handleSelectFilter = (filter: VaultFilter) => {
     setActiveFilter(filter);
     onClose();
+    navigate("/dashboard");
   };
 
   const handleCreate = async (e: FormEvent) => {
