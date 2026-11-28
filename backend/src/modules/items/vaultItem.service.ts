@@ -5,6 +5,7 @@
  * Prisma database records and client-facing DTOs, including favorite flags and folder mappings.
  */
 import { AppError } from "../../common/errors/AppError";
+import { prisma } from "../../config/prisma";
 import { vaultItemRepository } from "./vaultItem.repository";
 import type { CreateVaultItemPayload, UpdateVaultItemPayload } from "./vaultItem.validation";
 
@@ -154,4 +155,23 @@ export const vaultItemService = {
       throw AppError.notFound("Vault item not found", "VAULT_ITEM_NOT_FOUND");
     }
   },
+
+  /**
+   * Wipe all items and folders for the specified vault.
+   * Preserves the vault record itself.
+   *
+   * @param vaultId - Scoped vault identifier
+   * @returns Counts of deleted items and folders
+   */
+  async wipeVault(vaultId: string): Promise<{ deletedItems: number; deletedFolders: number }> {
+    const deletedItems = await vaultItemRepository.deleteAllForVault(vaultId);
+    const { count: deletedFolders } = await prisma.folder.deleteMany({ where: { vaultId } });
+    return { deletedItems, deletedFolders };
+  },
 };
+
+export async function wipeVault(
+  vaultId: string
+): Promise<{ deletedItems: number; deletedFolders: number }> {
+  return vaultItemService.wipeVault(vaultId);
+}

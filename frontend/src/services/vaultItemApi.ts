@@ -48,4 +48,12 @@ export const vaultItemApi = {
   remove(id: string) {
     return api.raw<null>(`/credentials/${id}`, { method: "DELETE", csrf: true });
   },
+
+  wipeVault() {
+    return api.raw<{ deletedItems: number }>("/credentials/wipe", { method: "DELETE", csrf: true });
+  },
+};
+
+export const wipeVault = async (): Promise<{ deletedItems: number }> => {
+  return vaultItemApi.wipeVault();
 };

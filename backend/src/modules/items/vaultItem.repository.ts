@@ -111,4 +111,24 @@ export const vaultItemRepository = {
   delete(vaultId: string, id: string) {
     return prisma.vaultItem.deleteMany({ where: { id, vaultId } });
   },
+
+  /**
+   * Delete all vault items for a vault (used during wipe).
+   *
+   * @param vaultId - Scoped vault identifier
+   * @returns Count of deleted vault items
+   */
+  async deleteAllForVault(vaultId: string): Promise<number> {
+    const result = await prisma.vaultItem.deleteMany({
+      where: { vaultId },
+    });
+    return result.count;
+  },
 };
+
+export async function deleteAllForVault(vaultId: string): Promise<number> {
+  const result = await prisma.vaultItem.deleteMany({
+    where: { vaultId },
+  });
+  return result.count;
+}

@@ -8,6 +8,8 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Menu } from "lucide-react";
 import { VaultLayout } from "../layouts/VaultLayout";
 import { Button } from "../components/ui/Button";
+import { Dialog } from "../components/ui/Dialog";
+import { Input } from "../components/ui/Input";
 import { useVault } from "../contexts/VaultContext";
 import { useToast } from "../components/ui/Toast";
 import type { PlainVaultPayload } from "../crypto/vaultKey";
@@ -27,7 +29,7 @@ import {
  */
 export function SettingsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { credentials, folders, vaultId, addCredential, createFolder } = useVault();
+  const { credentials, folders, vaultId, addCredential, createFolder, wipeVault } = useVault();
   const { toast } = useToast();
 
   const [importStatus, setImportStatus] = useState<
@@ -35,6 +37,37 @@ export function SettingsPage() {
   >("idle");
   const [importError, setImportError] = useState<string | null>(null);
   const [importProgress, setImportProgress] = useState({ current: 0, total: 0 });
+
+  // Wipe Vault state:
+  const [wipeDialogOpen, setWipeDialogOpen] = useState(false);
+  const [wipeConfirmText, setWipeConfirmText] = useState("");
+  const [wiping, setWiping] = useState(false);
+
+  const handleOpenWipeDialog = () => {
+    setWipeConfirmText("");
+    setWipeDialogOpen(true);
+  };
+
+  const handleCloseWipeDialog = () => {
+    if (wiping) return;
+    setWipeDialogOpen(false);
+    setWipeConfirmText("");
+  };
+
+  const handleConfirmWipe = async () => {
+    if (wipeConfirmText !== "WIPE" || wiping) return;
+    setWiping(true);
+    try {
+      await wipeVault();
+      toast("Vault wiped", "success");
+      setWipeDialogOpen(false);
+      setWipeConfirmText("");
+    } catch (err) {
+      toast(err instanceof Error ? err.message : "Failed to wipe vault", "error");
+    } finally {
+      setWiping(false);
+    }
+  };
 
   // JSON Export handler:
   const handleExportJson = () => {
@@ -241,12 +274,55 @@ export function SettingsPage() {
                 Delete all items from your vault.
               </p>
               <div className="mt-4">
-                <Button variant="danger">Wipe Vault</Button>
+                <Button variant="danger" onClick={handleOpenWipeDialog}>
+                  Wipe Vault
+                </Button>
               </div>
             </div>
           </section>
         </div>
       </div>
+
+      {/* Wipe Vault Confirmation Dialog */}
+      <Dialog
+        open={wipeDialogOpen}
+        onClose={handleCloseWipeDialog}
+        title="Wipe Vault"
+        description="This will permanently delete all items and folders. Type WIPE to confirm."
+        size="sm"
+        footer={
+          <>
+            <Button
+              variant="ghost"
+              onClick={handleCloseWipeDialog}
+              disabled={wiping}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              disabled={wipeConfirmText !== "WIPE"}
+              loading={wiping}
+              onClick={handleConfirmWipe}
+            >
+              Wipe Vault
+            </Button>
+          </>
+        }
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-red-600 dark:text-red-400 font-medium">
+            Warning: This action is permanent and cannot be undone. All logins, cards, notes, env variables, and folders will be permanently deleted.
+          </p>
+          <Input
+            label='Type "WIPE" to confirm'
+            placeholder="WIPE"
+            value={wipeConfirmText}
+            onChange={(e) => setWipeConfirmText(e.target.value)}
+            autoFocus
+          />
+        </div>
+      </Dialog>
     </VaultLayout>
   );
 }

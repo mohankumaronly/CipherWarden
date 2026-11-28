@@ -39,4 +39,15 @@ export const vaultItemController = {
     await auditService.log("credential.deleted", { vaultId, metadata: { id }, req });
     res.status(200).json(ok(null, "Credential deleted"));
   },
+
+  async wipe(req: Request, res: Response) {
+    const vaultId = req.session!.vaultId;
+    const result = await vaultItemService.wipeVault(vaultId);
+    await auditService.log("vault.wiped", { vaultId, metadata: result, req });
+    res.status(200).json({ success: true, message: "Vault wiped", data: result, ...result });
+  },
 };
+
+export async function wipe(req: Request, res: Response) {
+  return vaultItemController.wipe(req, res);
+}
