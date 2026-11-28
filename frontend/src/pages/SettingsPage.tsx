@@ -8,6 +8,12 @@ import { Link } from "react-router-dom";
 import { ArrowLeft, Menu } from "lucide-react";
 import { VaultLayout } from "../layouts/VaultLayout";
 import { Button } from "../components/ui/Button";
+import { useVault } from "../contexts/VaultContext";
+import {
+  exportAsJson,
+  exportAsCsv,
+  downloadFile,
+} from "../features/export/exportUtils";
 
 /**
  * SettingsPage presents configuration sections for data backup export,
@@ -15,6 +21,22 @@ import { Button } from "../components/ui/Button";
  */
 export function SettingsPage() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { credentials, folders, vaultId } = useVault();
+
+  // JSON Export handler:
+  const handleExportJson = () => {
+    if (!vaultId) return;
+    const content = exportAsJson(credentials, folders, vaultId);
+    const date = new Date().toISOString().split("T")[0];
+    downloadFile(`cipherwarden-backup-${date}.json`, content, "application/json");
+  };
+
+  // CSV Export handler:
+  const handleExportCsv = () => {
+    const content = exportAsCsv(credentials);
+    const date = new Date().toISOString().split("T")[0];
+    downloadFile(`cipherwarden-logins-${date}.csv`, content, "text/csv");
+  };
 
   return (
     <VaultLayout sidebarOpen={sidebarOpen} onCloseSidebar={() => setSidebarOpen(false)}>
@@ -58,9 +80,17 @@ export function SettingsPage() {
               Download a backup of all your items.
             </p>
             <div className="mt-4 flex flex-wrap gap-3">
-              <Button variant="primary">Export as JSON</Button>
-              <Button variant="outline">Export as CSV</Button>
+              <Button variant="primary" onClick={handleExportJson}>
+                Export as JSON
+              </Button>
+              <Button variant="outline" onClick={handleExportCsv}>
+                Export as CSV (Logins only)
+              </Button>
             </div>
+            <p className="mt-2 text-xs text-amber-600">
+              ⚠️ Exported files contain unencrypted plaintext. Store them
+              securely and delete them after use.
+            </p>
           </section>
 
           {/* Import Section */}
