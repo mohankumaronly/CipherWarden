@@ -91,7 +91,7 @@ const FAQS = [
 ];
 
 const SELF_HOST_SNIPPET = `git clone https://github.com/mohankumaronly/CipherWarden
-cd My-Vault
+cd CipherWarden
 cp backend/.env.example backend/.env
 docker compose up -d`;
 
